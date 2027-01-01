@@ -180,6 +180,10 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
 const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const N='#1B3156',G='#FFB400',L='#68696B';
 
+/* ---------- Last day to make cards (Malaysia time). Opening cards has no end date.
+   To run it again, change this AND the same date in the Cloudflare program "ruf-cards". ---------- */
+const CLOSES=Date.parse('2027-01-16T00:00:00+08:00'),over=()=>Date.now()>=CLOSES;
+
 /* ---------- Stickers. The one-letter key is saved in links, so never reuse or change a key. ---------- */
 const ray=(n,a,b,w,c)=>Array.from({length:n},(_,i)=>`<rect x="${50-w/2}" y="${50-b}" width="${w}" height="${b-a}" rx="${w/2}" fill="${c[i%c.length]}" transform="rotate(${i*360/n} 50 50)"/>`).join('');
 const cut=s=>`<g stroke="#fff" stroke-width="9" stroke-linejoin="round">${s}</g>${s}`;
@@ -233,6 +237,7 @@ async function shorten(long){
       const L=await locks(code),card=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:L.iv},L.key,new TextEncoder().encode(long))));
       const a=await ask(STORE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:L.id,card})});
       if(a.status===201){saved.set(long,'4'+code);return '4'+code}
+      if(a.status===410)return null;
       if(a.status!==409)break;
     }
   }catch(e){}
@@ -321,13 +326,14 @@ document.addEventListener('pointerdown',e=>{if(sel&&!e.target.closest('.stk,.hnd
 /* ---------- Done ---------- */
 let link='',text='',made='';
 $('done').addEventListener('click',async()=>{
-  if($('done').disabled)return;
+  if($('done').disabled)return;if(over())return closed();
   let first;for(const id in F){const no=!$(id).value.trim();mark(id).classList.toggle('bad',no);if(no)first??=id}
   if(first){$(first).focus();say(F[first][1]+' first',true);return}
   say(TIP);
   const c={t:C.t.trim(),m:C.m.trim(),f:C.f.trim(),s:C.s};
   made=pack(c);$('done').disabled=true;$('done').textContent='Making your link…';
   const tail=await shorten(made);$('done').disabled=false;$('done').textContent='DONE!';
+  if(!tail)return closed();
   link=location.href.split('#')[0].split('?')[0].replace(/\/$/,'')+'#'+tail;
   text=`Hey ${c.t}, Happy New Year! 🎉🐶\nI've got a New Year's Card for you, check it out!\n${link}`;
   $('text').textContent=text;$('wa').href='https://wa.me/?text='+encodeURIComponent(text);
@@ -349,7 +355,7 @@ const btn=(t,f,m)=>{const b=document.createElement('button');b.className='btn'+(
 function receive(c,own){
   cur=c;mine=own;$('make').hidden=true;box.hidden=false;scrollTo(0,0);box.className='';$('under').textContent='';
   pop.go?.forEach(a=>a.cancel());$('slot').hidden=true;$('slot').style.cssText='';
-  const bad=!c;$('lostt').textContent='This card didn’t come through';$('lostp').textContent='The link looks cut off. Ask the sender to copy the whole link and send it again.';$('lostgo').textContent='Make a card';$('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};$('lost').hidden=!bad;env.hidden=bad;env.style.visibility='';$('ask').hidden=bad;$('ask').style.opacity='';if(bad)return;
+  const bad=!c;$('lostt').textContent='This card didn’t come through';$('lostp').textContent='The link looks cut off. Ask the sender to copy the whole link and send it again.';$('lostgo').textContent='Make a card';$('lostgo').hidden=over();$('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};$('lost').hidden=!bad;env.hidden=bad;env.style.visibility='';$('ask').hidden=bad;$('ask').style.opacity='';if(bad)return;
   busy=false;$('ename').textContent=c.t;$('name').style.fontSize=c.t.length>17?'calc(4.8*var(--u))':'';lift(0);
   draw($('got'),c);stick($('got'),c.s);
   btn('Open it',pop,true);
@@ -382,7 +388,7 @@ async function pop(){
     if(cur!==who)return;env.style.visibility='hidden';go.forEach(x=>x.cancel());
   }else{env.style.visibility='hidden';box.classList.add('out')}
   if(mine){btn('Back to editing',compose,true);btn('Open again',()=>receive(cur,mine))}
-  else{btn('Make your own card',()=>{history.pushState(null,'',location.pathname+location.search);compose()},true);btn('Open again',()=>receive(cur,mine))}
+  else{if(!over())btn('Make your own card',()=>{history.pushState(null,'',location.pathname+location.search);compose()},true);btn('Open again',()=>receive(cur,mine))}
 }
 function party(){
   const c=$('fx'),g=c.getContext('2d'),d=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;c.width=W*d;c.height=H*d;g.scale(d,d);
@@ -393,13 +399,15 @@ function party(){
       if(p.b){const s=p.s*.5;g.fillRect(-s*1.6,-s*.4,s*3.2,s*.8);for(const i of[-1,1])for(const j of[-1,1]){g.beginPath();g.arc(i*s*1.7,j*s*.5,s*.62,0,7);g.fill()}}else g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}
     requestAnimationFrame(f)})(t0);
 }
-function compose(){cur=null;box.hidden=true;$('make').hidden=false;names(card,C);fit(card);stickers();say(TIP);scrollTo(0,0)}
+/* making is over for the year; cards already sent still open */
+function closed(){if($('ready').open)$('ready').close();receive(null);$('lostt').textContent='New Year’s cards are closed for this year';$('lostp').textContent='Cards could be made until 15 January 2027. Any card you were sent will still open from its link.';$('lostgo').hidden=true}
+function compose(){if(over())return closed();cur=null;box.hidden=true;$('make').hidden=false;names(card,C);fit(card);stickers();say(TIP);scrollTo(0,0)}
 async function start(){
   const code=location.hash.slice(1);
   if(code[0]==='4'){
     cur=null;$('make').hidden=true;box.hidden=false;box.className='';env.hidden=true;$('slot').hidden=true;$('lost').hidden=true;$('under').textContent='';$('ask').hidden=false;$('ask').style.opacity='';$('ask').textContent='Getting your card…';
     const c=await fetchCard(code);if(location.hash.slice(1)!==code)return;$('ask').textContent='You’ve got a card!';
-    if(c==='retry'){receive(null);$('lostt').textContent='Couldn’t get your card';$('lostp').textContent='Check your internet, then try again. Your card is still safe.';$('lostgo').textContent='Try again';$('lostgo').onclick=()=>start();return}
+    if(c==='retry'){receive(null);$('lostt').textContent='Couldn’t get your card';$('lostp').textContent='Check your internet, then try again. Your card is still safe.';$('lostgo').textContent='Try again';$('lostgo').hidden=false;$('lostgo').onclick=()=>start();return}
     return receive(c,false);
   }
   const h=location.hash.slice(1);h&&(/^[123]/.test(h)||h.length>20)?receive(unpack(h),false):compose()}
