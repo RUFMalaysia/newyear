@@ -150,11 +150,14 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
 .pulled #seal{animation:none}#flap.up #seal{visibility:hidden}
 @keyframes beat{50%{transform:scale(1.07)}}
 .addr{left:calc(5*var(--u));right:calc(5*var(--u));bottom:calc(4.6*var(--u));color:#fff;font-weight:800;font-size:calc(7*var(--u));line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#slot{position:absolute;inset:0 0 84px;z-index:2;display:grid;place-items:center;pointer-events:none}
-#slot .hold{width:min(90vw,430px,calc((100dvh - 116px)*.714))}
+#slot{position:absolute;inset:0 0 104px;z-index:2;display:grid;place-items:center;pointer-events:none}
+#slot .hold{width:min(90vw,430px,calc((100dvh - 128px)*.714))}
 .out #slot{pointer-events:auto}
 #under{position:absolute;z-index:5;left:12px;right:12px;bottom:18px;display:flex;gap:10px;justify-content:center}
 #under .btn{padding-inline:14px;font-size:15px}
+.out #under{flex-wrap:wrap;gap:4px 10px;bottom:8px}.out #under .btn{padding-inline:12px;font-size:14px}
+@media(max-width:380px){.out #under{gap:4px 6px;left:8px;right:8px}.out #under .btn{padding-inline:9px;font-size:13px}}
+#under .quiet{flex-basis:100%;min-height:36px;padding:4px;border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;font-weight:600}
 #fx{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 #open .lost{position:relative;z-index:2;max-width:420px;text-align:center}
 </style>
@@ -388,7 +391,51 @@ async function pop(){
     if(cur!==who)return;env.style.visibility='hidden';go.forEach(x=>x.cancel());
   }else{env.style.visibility='hidden';box.classList.add('out')}
   if(mine){btn('Back to editing',compose,true);btn('Open again',()=>receive(cur,mine))}
-  else{if(!over())btn('Make your own card',()=>{history.pushState(null,'',location.pathname+location.search);compose()},true);btn('Open again',()=>receive(cur,mine))}
+  else{
+    let file=null;try{file=await storyPic()}catch(e){}if(cur!==who)return;
+    if(file)btn('Share on Instagram',e=>toInsta(file,e.currentTarget),over());
+    if(!over())btn('Make your own card',()=>{history.pushState(null,'',location.pathname+location.search);compose()},true);btn('Open again',()=>receive(cur,mine));$('under').lastChild.classList.add('quiet')}
+}
+/* ---------- Story picture: redraws the opened card as a 1080x1920 image, reading positions off the page so it matches ---------- */
+async function storyPic(){
+  const K=$('got'),B=K.getBoundingClientRect(),W=800,q=W/B.width,X0=140,Y0=250,c=document.createElement('canvas'),g=c.getContext('2d');c.width=1080;c.height=1920;
+  await Promise.all(['500','600','800','900'].map(w=>document.fonts.load(w+' 40px Montserrat')));
+  const sky=(y,h)=>{const a=g.createLinearGradient(0,y,0,y+h);a.addColorStop(0,'#23395E');a.addColorStop(1,'#162238');return a};
+  const box=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
+  const pic=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)});
+  const inline=s=>s.replace(/<use href="#(dog|cross)" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"\/>/g,(m,id,x,y,w,h)=>{const e=$(id);return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${e.getAttribute('viewBox')}">${e.innerHTML}</svg>`});
+  const wrap=(s,v,w,h)=>pic(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${v}">${s}</svg>`);
+  g.fillStyle=sky(0,1920);g.fillRect(0,0,1080,1920);
+  const H=W*1.4;g.save();g.shadowColor='#0008';g.shadowBlur=50;g.shadowOffsetY=22;g.fillStyle='#fff';box(X0,Y0,W,H,20);g.fill();g.restore();
+  g.save();box(X0,Y0,W,H,20);g.clip();
+  const top=H*.38;g.fillStyle=sky(Y0,top);g.fillRect(X0,Y0,W,top);g.fillStyle='#4A6493';g.fillRect(X0,Y0+top-W*.007,W,W*.007);
+  const split=s=>self.Intl?.Segmenter?[...new Intl.Segmenter().segment(s)].map(x=>x.segment):Array.from(s);
+  for(const e of K.querySelectorAll('.yr,.hny,.by,.to small,.to span,.msg,.from small,.from span')){
+    const s=getComputedStyle(e),f=parseFloat(s.fontSize)*q,up=s.textTransform==='uppercase',sp=parseFloat(s.letterSpacing)||0;
+    g.font=`${s.fontWeight} ${f}px Montserrat,system-ui,sans-serif`;g.fillStyle=s.color;const asc=g.measureText('H').fontBoundingBoxAscent||f*.968;
+    const walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n,line='',x=0,y=null;const put=()=>{if(line.trim())g.fillText(line,X0+x,Y0+y+asc);line=''};
+    while(n=walk.nextNode()){let i=0;for(const ch of split(n.data)){const R=document.createRange();R.setStart(n,i);R.setEnd(n,i+=ch.length);const b=R.getClientRects()[0];if(!b||ch==='\n')continue;const bx=(b.left-B.left)*q,by=(b.top-B.top)*q;
+      if(y===null||Math.abs(by-y)>f*.5||sp){put();x=bx;y=by}line+=up?ch.toUpperCase():ch}}
+    put();
+    if(e.matches('.yr')){g.fillStyle='#FFB400';const w=W*.23,m=parseFloat(getComputedStyle(e).fontSize)*q,tw=g.measureText('2027').width+m*.06*4,cy=Y0+(e.getBoundingClientRect().top+e.offsetHeight/2-B.top)*q;g.fillRect(540-tw/2-W*.03-w,cy-W*.00225,w,W*.0045);g.fillRect(540+tw/2+W*.03,cy-W*.00225,w,W*.0045)}
+  }
+  const d=K.querySelector('.pup').getBoundingClientRect(),D=$('dog');g.drawImage(await wrap(D.innerHTML,D.getAttribute('viewBox'),461,779),X0+(d.left-B.left)*q,Y0+(d.top-B.top)*q+(d.height-d.width*779/461)*q/2,d.width*q,d.width*779/461*q);
+  for(const s of cur.s){
+    const z=W*.2*s.z,src=S[s.k][2],im=await wrap(inline(src).replace(/<text.*?<\/text>/g,''),'-20 -20 140 140',560,560);
+    g.save();g.translate(X0+s.x/100*W,Y0+s.y/100*H);g.rotate(s.r*Math.PI/180);g.drawImage(im,-z*.7,-z*.7,z*1.4,z*1.4);
+    const w=src.match(/<text x="(\d+)" y="(\d+)".*?font-size="(\d+)" fill="(.*?)">(.*?)<\/text>/);if(w){g.font=`900 ${w[3]*z/100}px Montserrat`;g.textAlign='center';g.fillStyle=w[4];g.fillText(w[5],(w[1]-50)*z/100,(w[2]-50)*z/100)}
+    g.restore();
+  }
+  g.restore();g.textAlign='center';g.fillStyle='#fff';
+  if(!over()){g.font='800 44px Montserrat';g.fillText('Make yours by 15 January',540,1462);g.font='500 38px Montserrat';g.fillText('rufmalaysia.github.io/newyear',540,1526)}
+  else{g.font='800 44px Montserrat';g.fillText('@rufmalaysia',540,1480)}
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));return new File([blob],'RUF New Year card.png',{type:'image/png'});
+}
+async function toInsta(file,b){
+  /* share menu on phones; a saved picture everywhere else */
+  const note=m=>{b.textContent=m;setTimeout(()=>b.textContent='Share on Instagram',3500)};
+  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);note('Picture saved!');
 }
 function party(){
   const c=$('fx'),g=c.getContext('2d'),d=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;c.width=W*d;c.height=H*d;g.scale(d,d);
