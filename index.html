@@ -130,6 +130,7 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
     <button class="btn" id="cmsg">Copy message</button>
     <button class="btn" id="peek">See it opened</button>
     <button class="btn" id="back">Keep editing</button>
+    <button class="btn wide" id="more">Make one more card</button>
   </div>
   <p id="note" role="status" hidden>Preview only: this link won’t open for other people. Use the live page to send cards.</p>
 </dialog>
@@ -350,6 +351,8 @@ async function copy(t,b){
 }
 $('cmsg').onclick=e=>copy(text,e.currentTarget);
 $('back').onclick=()=>$('ready').close();
+/* a fresh card for the next person; the sender's own name stays */
+$('more').onclick=()=>{$('ready').close();C={t:'',m:'',f:C.f,s:[]};sel=null;for(const id in F){$(id).value=C[F[id][0]];mark(id).classList.remove('bad')}keep();compose();if(!over())$('to').focus()};
 $('peek').onclick=()=>{$('ready').close();receive(unpack(made),true)};
 
 /* ---------- Receiver ---------- */
