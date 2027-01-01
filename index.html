@@ -70,10 +70,11 @@ h1{margin:0;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.03;le
 .tray button{display:grid;place-items:center;aspect-ratio:1;padding:7px;border:0;border-radius:12px;background:var(--tint);-webkit-tap-highlight-color:transparent}
 .tray button:hover{background:#dfe5ee}
 .tray svg{display:block;width:100%;height:auto;aspect-ratio:1;overflow:visible}
-#done{min-height:56px;font-size:20px;font-weight:900}
+#done{min-height:56px;font-size:20px;font-weight:500}
 /* fields sit exactly where the finished text goes; the tint shows what can be tapped */
 .edit input,.edit textarea{display:block;width:100%;margin:0;padding:0;border:0;border-radius:0;outline:0;background:none;font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;resize:none;-webkit-appearance:none;appearance:none}
-.edit input::placeholder,.edit textarea::placeholder{color:#5b6577;font-weight:500;opacity:1}
+.edit input::placeholder,.edit textarea::placeholder{color:var(--navy);font-weight:500;opacity:.5}
+.edit input::placeholder{font-size:3.9cqw}
 .edit .to{display:flex;gap:0;align-items:baseline;overflow:visible}
 .edit .to input{flex:1;height:1.15em}
 .edit .msg{overflow:visible;cursor:text}
@@ -135,7 +136,7 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
 <!-- RECEIVER -->
 <style>
 #open{position:relative;min-height:100dvh;overflow:hidden;display:grid;place-items:center;padding:20px 16px;background:#fff}
-#ask{position:absolute;left:16px;right:16px;top:max(7dvh,28px);text-align:center;font-weight:500;font-size:clamp(30px,8vw,46px);line-height:1.05;letter-spacing:-.025em;margin:0;transition:opacity .3s}
+#ask{position:absolute;left:16px;right:16px;top:max(7dvh,28px);text-align:center;font-weight:500;font-size:clamp(20px,5.4vw,28px);line-height:1.05;letter-spacing:-.01em;margin:0;transition:opacity .3s}
 /* envelope: back, flap, [card slides out here], pocket */
 #env{--u:calc(min(88vw,460px)/100);position:relative;width:min(88vw,460px);aspect-ratio:10/7;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #env>*{position:absolute}
@@ -172,7 +173,7 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
 </main>
 
 <!-- packs a card into its link, and back -->
-<script src="codec.js"></script>
+<script src="codec.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -287,8 +288,8 @@ $('done').addEventListener('click',()=>{
   if(first){$(first).focus();say(F[first][1]+' first',true);return}
   say(TIP);
   const c={t:C.t.trim(),m:C.m.trim(),f:C.f.trim(),s:C.s};
-  link=location.href.split('#')[0].split('?')[0]+'#'+pack(c);
-  text=`Hey ${c.t}!\nHappy New Year! 🎉🐶\nI've got a New Year's card for you, check it out! ${link}`;
+  link=location.href.split('#')[0].split('?')[0].replace(/\/$/,'')+'#'+pack(c);
+  text=`Hey ${c.t}, Happy New Year! 🎉🐶\nI've got a New Year's Card for you, check it out!\n${link}`;
   $('text').textContent=text;$('wa').href='https://wa.me/?text='+encodeURIComponent(text);
   const live=/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0/.test(location.hostname);
   $('note').hidden=live;
@@ -331,11 +332,11 @@ async function pop(){
   const slot=$('slot'),hold=slot.firstElementChild;slot.hidden=false;fit($('got'));
   if(!still){
     const E=env.getBoundingClientRect(),B=slot.getBoundingClientRect(),H=hold.getBoundingClientRect(),z=E.width*.88/H.width,h=H.height*z,go=pop.go=[];
-    const at=top=>`translateY(${top+h/2-(H.top+H.height/2)}px) scale(${z})`,low=at(E.top+E.height*.05),high=at(E.top-h*.72),run=(el,k,o)=>{const a=el.animate(k,{fill:'forwards',...o});go.push(a);return a};
+    const at=top=>`translateY(${top+h/2-(H.top+H.height/2)}px) scale(${z})`,low=at(E.top+E.height*.05),high=at(E.top-h*.36),run=(el,k,o)=>{const a=el.animate(k,{fill:'forwards',...o});go.push(a);return a};
     slot.style.clipPath=`inset(-60vh 0 ${B.bottom-E.bottom+6}px 0)`;run(hold,[{transform:low},{transform:low}],{duration:1});
     await glide(1,620*(1-turn)+80);if(cur!==who)return;
     await wait(run(hold,[{transform:low},{transform:high}],{duration:800,easing:'cubic-bezier(.35,.1,.3,1)'}));if(cur!==who)return;
-    slot.style.clipPath='';slot.style.zIndex=5;party();box.classList.add('out');
+    slot.style.clipPath='';party();box.classList.add('out');
     for(const p of env.children)run(p,[{translate:'0 0',opacity:1},{translate:'0 95vh',opacity:1}],{duration:620,easing:'cubic-bezier(.5,0,.9,.6)'});
     await wait(run(hold,[{transform:high},{transform:'scale(1.04) rotate(-1.5deg)',offset:.7},{transform:'none'}],{duration:720,easing:'cubic-bezier(.3,.8,.3,1)'}));
     if(cur!==who)return;env.style.visibility='hidden';go.forEach(x=>x.cancel());
@@ -354,7 +355,7 @@ function party(){
 }
 function compose(){cur=null;box.hidden=true;$('make').hidden=false;names(card,C);fit(card);stickers();say(TIP);scrollTo(0,0)}
 $('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};
-function start(){const h=location.hash.slice(1);h&&(h[0]==='1'||h.length>20)?receive(unpack(h),false):compose()}
+function start(){const h=location.hash.slice(1);h&&(/^[123]/.test(h)||h.length>20)?receive(unpack(h),false):compose()}
 addEventListener('hashchange',start);addEventListener('resize',()=>{if(!box.hidden)fit($('got'));else{fit(card);handles()}});
 document.fonts?.ready.then(()=>{fit(card);fit($('got'))});
 start();
