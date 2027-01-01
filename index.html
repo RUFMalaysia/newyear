@@ -39,7 +39,7 @@ button{cursor:pointer}
 <!-- THE CARD: same markup for sender and receiver. Everything is sized from the card's own width. -->
 <style>
 .card{container-type:inline-size;position:relative;width:100%;aspect-ratio:5/7;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #12284d1f,0 2px 4px #12284d1f,0 16px 36px #12284d33}
-.card .top{position:absolute;inset:0 0 62%;background:var(--fade);border-bottom:.7cqw solid var(--gold);color:#fff;text-align:center;text-transform:uppercase;font-weight:900;line-height:1;white-space:nowrap}
+.card .top{position:absolute;inset:0 0 62%;background:var(--fade);border-bottom:.7cqw solid #4A6493;color:#fff;text-align:center;text-transform:uppercase;font-weight:900;line-height:1;white-space:nowrap}
 .card .top>*{position:absolute;left:0;right:0}
 .card .yr{top:5cqw;display:flex;align-items:center;justify-content:center;gap:3cqw;color:var(--gold);font-size:4.6cqw;letter-spacing:.06em}
 .card .yr::before,.card .yr::after{content:"";width:23cqw;height:.45cqw;background:var(--gold)}
@@ -70,6 +70,7 @@ h1{margin:0;font-weight:500;font-size:clamp(34px,4.4vw,52px);line-height:1.03;le
 .tray button{display:grid;place-items:center;aspect-ratio:1;padding:7px;border:0;border-radius:12px;background:var(--tint);-webkit-tap-highlight-color:transparent}
 .tray button:hover{background:#dfe5ee}
 .tray svg{display:block;width:100%;height:auto;aspect-ratio:1;overflow:visible}
+#done:disabled{opacity:.75;cursor:wait}
 #done{min-height:56px;font-size:20px;font-weight:500}
 /* fields sit exactly where the finished text goes; the tint shows what can be tapped */
 .edit input,.edit textarea{display:block;width:100%;margin:0;padding:0;border:0;border-radius:0;outline:0;background:none;font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;resize:none;-webkit-appearance:none;appearance:none}
@@ -169,7 +170,7 @@ dialog h2{margin:0 0 14px;font-weight:500;font-size:28px;line-height:1.1;letter-
   <div id="slot" hidden><div class="hold"><div class="card" id="got"></div></div></div>
   <canvas id="fx"></canvas>
   <div id="under"></div>
-  <div class="lost" id="lost" hidden><h1>This card didn’t come through</h1><p>The link looks cut off. Ask the sender to copy the whole link and send it again.</p><button class="btn main" id="lostgo">Make a card</button></div>
+  <div class="lost" id="lost" hidden><h1 id="lostt"></h1><p id="lostp"></p><button class="btn main" id="lostgo">Make a card</button></div>
 </main>
 
 <!-- packs a card into its link, and back -->
@@ -210,6 +211,42 @@ function names(el,c){el.querySelector('.to').style.fontSize=c.t.length>15?'4.6cq
 function fit(el){const m=el.querySelector('.msg');if(!m)return;const a=m.querySelector('textarea')||m;let s=5.6;do m.style.fontSize=s+'cqw';while(a.scrollHeight>a.clientHeight+1&&(s-=.2)>2.6)}
 const place=(b,s)=>{b.style.left=s.x+'%';b.style.top=s.y+'%';b.style.width=b.style.height=20*s.z+'cqw';b.style.transform=`translate3d(-50%,-50%,0) rotate(${s.r}deg)`};
 function stick(el,list){for(const s of list){const b=document.createElement('div');b.className='stk';b.innerHTML=pic(s.k);place(b,s);el.append(b)}}
+
+/* ---------- Short links ----------
+   The link holds only a random code. That code makes both the card's id and its key, here on the phone,
+   so the Cloudflare store holds scrambled text it cannot read. No store, or store is full: the card goes inside the link instead. */
+const STORE='',ABC='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+async function locks(code){
+  const T=new TextEncoder(),k=await crypto.subtle.importKey('raw',T.encode(code),'PBKDF2',false,['deriveBits']);
+  const u=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:T.encode('ruf-new-year-card'),iterations:100000},k,512));
+  return {id:b64(u.slice(0,16)),key:await crypto.subtle.importKey('raw',u.slice(32),'AES-GCM',false,['encrypt','decrypt']),iv:u.slice(16,28)};
+}
+async function ask(url,o){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{return await fetch(url,{...o,signal:c.signal})}finally{clearTimeout(t)}}
+const saved=new Map();
+async function shorten(long){
+  if(!STORE||!self.crypto?.subtle)return long;
+  if(saved.has(long))return saved.get(long);
+  try{
+    for(let n=0;n<2;n++){
+      let code='';while(code.length<8){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<ABC.length*4)code+=ABC[b%ABC.length]}
+      const L=await locks(code),card=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:L.iv},L.key,new TextEncoder().encode(long))));
+      const a=await ask(STORE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:L.id,card})});
+      if(a.status===201){saved.set(long,'4'+code);return '4'+code}
+      if(a.status!==409)break;
+    }
+  }catch(e){}
+  return long;
+}
+/* gives the card, null if there is no such card, or 'retry' if the store can't be reached */
+async function fetchCard(h){
+  if(!/^4[A-Za-z0-9]{8}$/.test(h)||!STORE)return null;
+  try{
+    const L=await locks(h.slice(1)),a=await ask(STORE+'?id='+L.id);
+    if(a.status===404||a.status===400)return null;if(!a.ok)return 'retry';
+    return unpack(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:L.iv},L.key,un64((await a.json()).card))));
+  }catch(e){return e.name==='OperationError'?null:'retry'}
+}
 
 /* ---------- Sender ---------- */
 const KEY='ruf-ny27';let C={t:'',m:'',f:'',s:[]},sel=null;
@@ -282,13 +319,16 @@ function handles(){
 document.addEventListener('pointerdown',e=>{if(sel&&!e.target.closest('.stk,.hnd,#tray')){sel=null;card.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));handles()}});
 
 /* ---------- Done ---------- */
-let link='',text='';
-$('done').addEventListener('click',()=>{
+let link='',text='',made='';
+$('done').addEventListener('click',async()=>{
+  if($('done').disabled)return;
   let first;for(const id in F){const no=!$(id).value.trim();mark(id).classList.toggle('bad',no);if(no)first??=id}
   if(first){$(first).focus();say(F[first][1]+' first',true);return}
   say(TIP);
   const c={t:C.t.trim(),m:C.m.trim(),f:C.f.trim(),s:C.s};
-  link=location.href.split('#')[0].split('?')[0].replace(/\/$/,'')+'#'+pack(c);
+  made=pack(c);$('done').disabled=true;$('done').textContent='Making your link…';
+  const tail=await shorten(made);$('done').disabled=false;$('done').textContent='DONE!';
+  link=location.href.split('#')[0].split('?')[0].replace(/\/$/,'')+'#'+tail;
   text=`Hey ${c.t}, Happy New Year! 🎉🐶\nI've got a New Year's Card for you, check it out!\n${link}`;
   $('text').textContent=text;$('wa').href='https://wa.me/?text='+encodeURIComponent(text);
   const live=/^https?:$/.test(location.protocol)&&!/claude|localhost|127\.0/.test(location.hostname);
@@ -301,7 +341,7 @@ async function copy(t,b){
 }
 $('cmsg').onclick=e=>copy(text,e.currentTarget);
 $('back').onclick=()=>$('ready').close();
-$('peek').onclick=()=>{$('ready').close();receive(unpack(link.split('#')[1]),true)};
+$('peek').onclick=()=>{$('ready').close();receive(unpack(made),true)};
 
 /* ---------- Receiver ---------- */
 const env=$('env'),box=$('open'),flap=$('flap');let turn=0,busy=false,cur=null,mine=false;
@@ -309,7 +349,7 @@ const btn=(t,f,m)=>{const b=document.createElement('button');b.className='btn'+(
 function receive(c,own){
   cur=c;mine=own;$('make').hidden=true;box.hidden=false;scrollTo(0,0);box.className='';$('under').textContent='';
   pop.go?.forEach(a=>a.cancel());$('slot').hidden=true;$('slot').style.cssText='';
-  const bad=!c;$('lost').hidden=!bad;env.hidden=bad;env.style.visibility='';$('ask').hidden=bad;$('ask').style.opacity='';if(bad)return;
+  const bad=!c;$('lostt').textContent='This card didn’t come through';$('lostp').textContent='The link looks cut off. Ask the sender to copy the whole link and send it again.';$('lostgo').textContent='Make a card';$('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};$('lost').hidden=!bad;env.hidden=bad;env.style.visibility='';$('ask').hidden=bad;$('ask').style.opacity='';if(bad)return;
   busy=false;$('ename').textContent=c.t;$('name').style.fontSize=c.t.length>17?'calc(4.8*var(--u))':'';lift(0);
   draw($('got'),c);stick($('got'),c.s);
   btn('Open it',pop,true);
@@ -354,8 +394,15 @@ function party(){
     requestAnimationFrame(f)})(t0);
 }
 function compose(){cur=null;box.hidden=true;$('make').hidden=false;names(card,C);fit(card);stickers();say(TIP);scrollTo(0,0)}
-$('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};
-function start(){const h=location.hash.slice(1);h&&(/^[123]/.test(h)||h.length>20)?receive(unpack(h),false):compose()}
+async function start(){
+  const code=location.hash.slice(1);
+  if(code[0]==='4'){
+    cur=null;$('make').hidden=true;box.hidden=false;box.className='';env.hidden=true;$('slot').hidden=true;$('lost').hidden=true;$('under').textContent='';$('ask').hidden=false;$('ask').style.opacity='';$('ask').textContent='Getting your card…';
+    const c=await fetchCard(code);if(location.hash.slice(1)!==code)return;$('ask').textContent='You’ve got a card!';
+    if(c==='retry'){receive(null);$('lostt').textContent='Couldn’t get your card';$('lostp').textContent='Check your internet, then try again. Your card is still safe.';$('lostgo').textContent='Try again';$('lostgo').onclick=()=>start();return}
+    return receive(c,false);
+  }
+  const h=location.hash.slice(1);h&&(/^[123]/.test(h)||h.length>20)?receive(unpack(h),false):compose()}
 addEventListener('hashchange',start);addEventListener('resize',()=>{if(!box.hidden)fit($('got'));else{fit(card);handles()}});
 document.fonts?.ready.then(()=>{fit(card);fit($('got'))});
 start();
