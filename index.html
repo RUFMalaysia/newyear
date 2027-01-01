@@ -47,57 +47,61 @@ button{cursor:pointer}
 .card .from{position:absolute;left:7cqw;right:34cqw;bottom:8cqw;font-weight:800;font-size:5.6cqw;line-height:1.15;overflow-wrap:anywhere}
 .card .from small{display:block;font-weight:600;font-size:3.9cqw;color:var(--grey);margin-bottom:.8cqw}
 .card .pup{position:absolute;right:7cqw;bottom:5cqw;width:17.5cqw;height:29.6cqw}
-.card .ph{color:#767a83;font-weight:500}
-.stk{position:absolute;width:20cqw;height:20cqw;margin:-10cqw 0 0 -10cqw;padding:0;border:0;background:none;filter:drop-shadow(0 .5cqw .5cqw #0b1a3455)}
+.stk{position:absolute;width:20cqw;height:20cqw;padding:0;border:0;background:none;will-change:transform;-webkit-tap-highlight-color:transparent}
 .stk svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 </style>
 
-<!-- SENDER -->
+<!-- SENDER: people type straight onto the card -->
 <style>
-#make{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100dvh}
-#make .write{background:#fff;padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;gap:20px;justify-content:center}
-#make .write>*{width:100%;max-width:480px;margin-inline:auto}
-.brand{display:flex;align-items:center;gap:12px;color:var(--grey);font-weight:700;font-size:14px;line-height:1.25}
+#make{display:grid;grid-template-columns:auto minmax(0,400px);grid-template-areas:"card head" "card side";grid-template-rows:1fr 1.2fr;gap:22px clamp(32px,6vw,88px);justify-content:center;min-height:100dvh;padding:28px}
+.head{grid-area:head;align-self:end}
+#make .hold{grid-area:card;align-self:center;width:min(440px,calc((100dvh - 56px)*.714))}
+.side{grid-area:side;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:20px;font-weight:700;font-size:14px;line-height:1.25}
 .brand svg{width:32px;height:54px;flex:none}
 h1{margin:0;font-weight:900;font-size:clamp(34px,4.4vw,52px);line-height:1.03;letter-spacing:-.025em;text-wrap:balance}
-label{display:block;font-weight:700;margin-bottom:6px}
-label span{float:right;font-weight:500;font-size:14px;color:var(--grey)}
-input,textarea{display:block;width:100%;padding:13px 14px;border:2px solid #b9bfca;border-radius:12px;background:#fff;font-size:16px}
-input:focus,textarea:focus{outline:0;border-color:var(--navy);box-shadow:0 0 0 3px #ffb40080}
-textarea{resize:vertical;min-height:132px;line-height:1.5}
-.bad{border-color:var(--pink)}
-.err{color:#a81f4c;font-weight:600;font-size:14px;margin:6px 0 0}
-#make .deco{padding:clamp(20px,4vw,48px) 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-#make .deco>*{width:100%;max-width:410px}
+.hint{margin:0;min-height:1.5em;font-weight:600;font-size:15px}
+.hint.no{color:#8d1239;font-weight:700}
 .tray{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.tray button{aspect-ratio:1;min-height:44px;padding:7px;border:0;border-radius:12px;background:#ffffff80}
+.tray button{display:grid;place-items:center;aspect-ratio:1;padding:7px;border:0;border-radius:12px;background:#ffffff80;-webkit-tap-highlight-color:transparent}
 .tray button:hover{background:#fff}
-.tray svg{display:block;width:100%;height:100%;overflow:visible}
-.hint{margin:0;font-weight:600;font-size:15px;text-align:center}
-#done{min-height:60px;font-size:20px;font-weight:900}
+.tray svg{display:block;width:100%;height:auto;aspect-ratio:1;overflow:visible}
+#done{min-height:56px;font-size:20px;font-weight:900}
+/* fields sit exactly where the finished text goes; the tint shows what can be tapped */
+.edit input,.edit textarea{display:block;width:100%;margin:0;padding:0;border:0;border-radius:0;outline:0;background:none;font:inherit;letter-spacing:inherit;line-height:inherit;color:inherit;resize:none;-webkit-appearance:none;appearance:none}
+.edit input::placeholder,.edit textarea::placeholder{color:#6d6348;font-weight:500;opacity:1}
+.edit .to{display:flex;gap:.28em;align-items:baseline;overflow:visible}
+.edit .to input{flex:1;height:1.15em}
+.edit .msg{overflow:visible;cursor:text}
+.edit .msg textarea{height:100%;overflow:hidden}
+.edit .from input{height:1.15em}
+.edit .to input,.edit .msg,.edit .from input{background:#fff3d1;box-shadow:0 0 0 .9cqw #fff3d1;border-radius:1px}
+.edit .to input:focus,.edit .msg:focus-within,.edit .from input:focus{background:#fff;box-shadow:0 0 0 .9cqw #fff,0 0 0 calc(.9cqw + 2px) var(--navy)}
+.edit .to input.bad,.edit .msg.bad,.edit .from input.bad{box-shadow:0 0 0 .9cqw #fff3d1,0 0 0 calc(.9cqw + 2px) var(--pink)}
 .edit .stk{cursor:grab;touch-action:none}
 .edit .stk.on{z-index:2}
 .edit .stk.on::before{content:"";position:absolute;inset:-4px;border:2px dashed var(--pink);border-radius:8px}
-.hnd{position:absolute;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;padding:8px;border:0;background:none;touch-action:none}
+.hnd{will-change:transform;position:absolute;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;padding:8px;border:0;background:none;touch-action:none}
 .hnd i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 2px #fff}
 .hnd svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-@media(min-width:761px){#make #draft{max-width:clamp(270px,calc((100dvh - 340px)*.714),410px)}}
-@media(max-width:760px){#make{display:block}#make .write{padding:22px 16px 28px}#make .deco{padding-bottom:36px}}
+@media(max-width:760px){
+  #make{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px 16px 16px}
+  .head{align-self:center;display:flex;align-items:center;gap:10px}.brand{margin:0}.brand span{display:none}.brand svg{width:22px;height:37px}
+  h1{font-size:23px}
+  #make .hold{align-self:center;width:min(100%,max(290px,calc((100dvh - 240px)*.714)))}
+  .side{width:100%;gap:8px}.hint{text-align:center;font-size:14px}
+  .tray{display:flex;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none;overscroll-behavior-x:contain}
+  .tray::-webkit-scrollbar{display:none}.tray button{flex:0 0 54px;height:54px}
+}
 </style>
 <main id="make" hidden>
-  <section class="write">
-    <div class="brand"><svg aria-hidden="true"><use href="#dog"/></svg><span>Reformed University<br>Fellowship Malaysia</span></div>
-    <h1>Send a New Year’s card</h1>
-    <div><label for="to">To</label><input id="to" maxlength="24" autocomplete="off" placeholder="Their name"><p class="err" hidden>Who is this card for?</p></div>
-    <div><label for="msg">Message <span id="left">280 left</span></label><textarea id="msg" maxlength="280" placeholder="Write something to them"></textarea><p class="err" hidden>Write them a message first.</p></div>
-    <div><label for="from">From</label><input id="from" maxlength="24" autocomplete="off" placeholder="Your name"><p class="err" hidden>Add your name so they know it’s you.</p></div>
-  </section>
-  <section class="deco">
-    <div class="card edit" id="draft"></div>
-    <p class="hint" id="hint" aria-live="polite">Tap a sticker to add it, then drag it anywhere</p>
+  <div class="head"><div class="brand"><svg aria-hidden="true"><use href="#dog"/></svg><span>Reformed University<br>Fellowship Malaysia</span></div><h1>Write a New Year’s card</h1></div>
+  <div class="hold"><div class="card edit" id="draft"></div></div>
+  <div class="side">
+    <p class="hint" id="hint" aria-live="polite"></p>
     <div class="tray" id="tray"></div>
     <button class="btn main" id="done">DONE!</button>
-  </section>
+  </div>
 </main>
 
 <!-- LINK READY -->
@@ -198,16 +202,15 @@ const pic=k=>`<svg viewBox="${S[k][1]}" aria-hidden="true">${S[k][2]}</svg>`;
 
 /* ---------- Card ---------- */
 const sky=`<svg class="rays" viewBox="0 0 100 53" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(58 -22) scale(.72)" opacity=".95">${ray(16,13,31,1.7,[P,'#fff'])}</g></svg>`;
-function draw(el,c,blank){
-  el.innerHTML=`<div class="top">${sky}<div class="hny">Happy New Year</div><div class="yr">2027</div></div><div class="to"></div><div class="msg"></div><div class="from"><small>From</small><span></span></div><svg class="pup" role="img" aria-label="The RUF dog"><use href="#dog"/></svg>`;
-  fill(el,c,blank);
+const face=(to,msg,from)=>`<div class="top">${sky}<div class="hny">Happy New Year</div><div class="yr">2027</div></div><div class="to">${to}</div><div class="msg">${msg}</div><div class="from"><small>From</small>${from}</div><svg class="pup" role="img" aria-label="The RUF dog"><use href="#dog"/></svg>`;
+function draw(el,c){
+  el.innerHTML=face('','','<span></span>');
+  el.querySelector('.to').textContent='To '+c.t;el.querySelector('.msg').textContent=c.m;el.querySelector('.from span').textContent=c.f;names(el,c);fit(el);
 }
-function fill(el,c,blank){
-  const put=(q,t,p)=>{const e=el.querySelector(q);e.textContent=t||(blank?p:'');e.classList.toggle('ph',!t)};
-  put('.to',c.t&&'To '+c.t,'To …');el.querySelector('.to').style.fontSize=c.t.length>15?'4.6cqw':'';put('.msg',c.m,'Your message shows up here');put('.from span',c.f,'You');fit(el);
-}
-function fit(el){const m=el.querySelector('.msg');if(!m)return;let s=5.6;do m.style.fontSize=s+'cqw';while(m.scrollHeight>m.clientHeight+1&&(s-=.2)>2.6)}
-const place=(b,s)=>{b.style.left=s.x+'%';b.style.top=s.y+'%';b.style.transform=`rotate(${s.r}deg) scale(${s.z})`};
+/* long names get smaller type */
+function names(el,c){el.querySelector('.to').style.fontSize=c.t.length>15?'4.6cqw':'';el.querySelector('.from').style.fontSize=c.f.length>14?'3.9cqw':''}
+function fit(el){const m=el.querySelector('.msg');if(!m)return;const a=m.querySelector('textarea')||m;let s=5.6;do m.style.fontSize=s+'cqw';while(a.scrollHeight>a.clientHeight+1&&(s-=.2)>2.6)}
+const place=(b,s)=>{b.style.left=s.x+'%';b.style.top=s.y+'%';b.style.width=b.style.height=20*s.z+'cqw';b.style.transform=`translate3d(-50%,-50%,0) rotate(${s.r}deg)`};
 function stick(el,list){for(const s of list){const b=document.createElement('div');b.className='stk';b.innerHTML=pic(s.k);place(b,s);el.append(b)}}
 
 /* ---------- Link: the whole card is packed after the #, which browsers never send to a server ---------- */
@@ -234,11 +237,18 @@ function unpack(h){
 const MAX=12,KEY='ruf-ny27';let C={t:'',m:'',f:'',s:[]},sel=null;
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.s))C={t:d.t||'',m:d.m||'',f:d.f||'',s:d.s.filter(s=>S[s.k])}}catch(e){}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
-const card=$('draft'),F={to:'t',msg:'m',from:'f'};
-const clean=v=>v.replace(/\u0001/g,'');
-const say=t=>$('hint').textContent=t;
-function count(){$('left').textContent=280-$('msg').value.length+' left'}
-for(const id in F){const e=$(id);e.value=C[F[id]];e.addEventListener('input',()=>{C[F[id]]=clean(e.value);e.classList.remove('bad');e.parentNode.querySelector('.err').hidden=true;fill(card,C,true);count();keep()})}
+const card=$('draft'),F={to:['t','Add their name'],msg:['m','Write them a message'],from:['f','Add your name']};
+const clean=v=>v.replace(/\u0001/g,''),TIP='Tap the card to write. Tap a sticker to add it';
+const say=(s,no)=>{$('hint').textContent=s;$('hint').classList.toggle('no',!!no)};
+card.innerHTML=face('<label for="to">To</label><input id="to" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="their name">','<textarea id="msg" maxlength="280" aria-label="Message" placeholder="Write your message here"></textarea>','<input id="from" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="From" placeholder="Your name">');
+const mark=id=>id==='msg'?$(id).parentNode:$(id);
+for(const id in F){
+  const e=$(id);e.value=C[F[id][0]];
+  e.addEventListener('input',()=>{C[F[id][0]]=clean(e.value);mark(id).classList.remove('bad');names(card,C);fit(card);const n=280-$('msg').value.length;say(id==='msg'&&n<=60?n+' characters left':TIP);keep()});
+  if(id!=='msg')e.addEventListener('keydown',k=>{if(k.key==='Enter'&&!k.isComposing){k.preventDefault();id==='to'?$('msg').focus():e.blur()}});
+}
+/* stops iPhones zooming in when a field is tapped; pinch zoom still works there */
+if(/iPhone|iPad|iPod/.test(navigator.userAgent))document.querySelector('meta[name=viewport]').content+=',maximum-scale=1';
 $('tray').innerHTML=Object.keys(S).map(k=>`<button data-k="${k}" aria-label="Add ${S[k][0]} sticker">${pic(k)}</button>`).join('');
 const spots=[[86,10],[54,88],[62,76],[90,70],[40,78],[88,40],[68,90],[14,77],[50,10],[90,56],[28,78],[70,30]];
 $('tray').addEventListener('click',e=>{
@@ -268,7 +278,7 @@ function stickers(){
   handles();
 }
 const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
-function remove(s){C.s=C.s.filter(x=>x!==s);sel=null;stickers();keep();say(C.s.length?'Tap a sticker to change it':'Tap a sticker to add it, then drag it anywhere')}
+function remove(s){C.s=C.s.filter(x=>x!==s);sel=null;stickers();keep();say(TIP)}
 function drag(el,e,move){
   el.setPointerCapture(e.pointerId);
   const up=()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);keep()};
@@ -296,8 +306,9 @@ document.addEventListener('pointerdown',e=>{if(sel&&!e.target.closest('.stk,.hnd
 /* ---------- Done ---------- */
 let link='',text='';
 $('done').addEventListener('click',()=>{
-  let first;for(const id in F){const e=$(id),no=!e.value.trim();e.classList.toggle('bad',no);e.parentNode.querySelector('.err').hidden=!no;if(no)first??=e}
-  if(first){first.focus();return}
+  let first;for(const id in F){const no=!$(id).value.trim();mark(id).classList.toggle('bad',no);if(no)first??=id}
+  if(first){$(first).focus();say(F[first][1]+' first',true);return}
+  say(TIP);
   const c={t:C.t.trim(),m:C.m.trim(),f:C.f.trim(),s:C.s};
   link=location.href.split('#')[0].split('?')[0]+'#'+pack(c);
   text=`Hey ${c.t}!\nHappy New Year! 🎉🐶\nI've got a New Year's card for you, check it out! ${link}`;
@@ -370,7 +381,7 @@ function party(){
       if(p.b){const s=p.s*.5;g.fillRect(-s*1.6,-s*.4,s*3.2,s*.8);for(const i of[-1,1])for(const j of[-1,1]){g.beginPath();g.arc(i*s*1.7,j*s*.5,s*.62,0,7);g.fill()}}else g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}
     requestAnimationFrame(f)})(t0);
 }
-function compose(){cur=null;box.hidden=true;$('make').hidden=false;draw(card,C,true);stickers();count();scrollTo(0,0)}
+function compose(){cur=null;box.hidden=true;$('make').hidden=false;names(card,C);fit(card);stickers();say(TIP);scrollTo(0,0)}
 $('lostgo').onclick=()=>{history.pushState(null,'',location.pathname+location.search);compose()};
 function start(){const h=location.hash.slice(1);h&&(h[0]==='1'||h.length>20)?receive(unpack(h),false):compose()}
 addEventListener('hashchange',start);addEventListener('resize',()=>{if(!box.hidden)fit($('got'));else{fit(card);handles()}});
