@@ -215,7 +215,7 @@ function stick(el,list){for(const s of list){const b=document.createElement('div
 /* ---------- Short links ----------
    The link holds only a random code. That code makes both the card's id and its key, here on the phone,
    so the Cloudflare store holds scrambled text it cannot read. No store, or store is full: the card goes inside the link instead. */
-const STORE='',ABC='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const STORE='https://ruf-cards.rufmalaysia.workers.dev/',ABC='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
 async function locks(code){
   const T=new TextEncoder(),k=await crypto.subtle.importKey('raw',T.encode(code),'PBKDF2',false,['deriveBits']);
